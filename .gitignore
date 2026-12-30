@@ -1,0 +1,24 @@
+# Ignore User's Private Ledger Data, Receipt Photos & Keystores (Protect Privacy on Public GitHub!)
+flowledger-vault.json
+*.flvault
+images/
+data/portable-data.js
+
+# Android Build Outputs & Local Signing Secrets
+*.apk
+*.idsig
+*.aab
+*.keystore
+*.jks
+android-native/.gradle/
+android-native/build/
+android-native/app/build/
+android-native/local.properties
+
+# OS / Editor / Local Helper Files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+一键推送到GitHub.bat
+push-github.ps1

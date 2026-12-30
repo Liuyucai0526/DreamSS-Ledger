@@ -1,0 +1,48 @@
+name: Build DreamSS记账 Android APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare Web Assets & Signing Keystore
+        run: |
+          mkdir -p android-native/build/synced_assets/www/data
+          cp index.html android-native/build/synced_assets/www/
+          cp -r css js android-native/build/synced_assets/www/
+          echo "window.FLOWLEDGER_PORTABLE_VAULT = null;" > android-native/build/synced_assets/www/data/portable-data.js
+          if [ ! -f android-native/canion-release.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore android-native/canion-release.keystore \
+              -alias canionkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass canion2026 -keypass canion2026 \
+              -dname "CN=DreamSS Ledger, OU=Mobile, O=DreamSS, L=Shenzhen, ST=GD, C=CN"
+          fi
+
+      - name: Build Signed Release APK with Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Assemble Release
+        working-directory: android-native
+        run: gradle assembleRelease --no-daemon
+
+      - name: Upload DreamSS记账 APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DreamSS-Ledger-Android-APK
+          path: android-native/app/build/outputs/apk/release/app-release.apk

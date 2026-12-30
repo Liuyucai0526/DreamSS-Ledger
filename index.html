@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DreamSS记账 — 本地可迁移全能视觉记账本</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M16 7L7 11.5 16 16l9-4.5L16 7zm-9 9l9 4.5 9-4.5m-18 4.5L16 25l9-4.5' stroke='%23fff' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/variables.css?v=1.3" />
+  <link rel="stylesheet" href="./css/layout.css?v=1.3" />
+  <link rel="stylesheet" href="./css/components.css?v=1.3" />
+  <link rel="stylesheet" href="./css/mobile.css?v=1.3" />
+</head>
+<body>
+  <!-- Ambient Aurora Background -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+    <div class="ambient-orb orb-4"></div>
+  </div>
+
+  <!-- Global Drag & Drop Overlay -->
+  <div class="dropzone-overlay" id="globalDropOverlay">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+    <div style="font-size:20px;font-weight:800">松开鼠标即可导入</div>
+    <div style="font-size:13.5px;opacity:0.85">支持拖入 .flvault 备份包合并数据、CSV 账单表格、或消费小票图片</div>
+  </div>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="app-shell">
+    <!-- Left Glass Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">DreamSS记账</div>
+          <div class="brand-sub">DreamSS Ledger · 本地隐私账本</div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">核心工作台</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          <span>总览看板</span>
+        </button>
+
+        <button class="nav-item" data-view="transactions">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.3"/><circle cx="4" cy="12" r="1.3"/><circle cx="4" cy="18" r="1.3"/></svg>
+          <span>账单明细</span>
+          <span class="nav-badge num" id="navBadgeTx">0</span>
+        </button>
+
+        <button class="nav-item" data-view="calendar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>收支日历</span>
+        </button>
+
+        <button class="nav-item" data-view="analytics">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          <span>统计洞察</span>
+        </button>
+
+        <button class="nav-item" data-view="accounts">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2"/><circle cx="17" cy="13.5" r="1.5"/></svg>
+          <span>资产账户</span>
+        </button>
+
+        <div class="nav-section-label" style="margin-top:8px">票据与多端同步</div>
+
+        <button class="nav-item" data-view="gallery">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>凭证画廊</span>
+          <span class="nav-badge num" id="navBadgeGallery">0</span>
+        </button>
+
+        <button class="nav-item" data-view="sync">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span>备份与同步</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-pill-card" id="sidebarSyncBox"></div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="btnMobileMenu" aria-label="菜单">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="page-heading">
+            <h1 id="pageTitle">总览看板</h1>
+            <p id="pageSubtitle">资产净值、预算健康度与收支趋势一屏掌控</p>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="month-switcher" title="点击月份回到本月">
+            <button id="btnPrevMonth" aria-label="上个月">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span class="month-label num" id="currentMonthLabel" style="cursor:pointer">2026年12月</span>
+            <button id="btnNextMonth" aria-label="下个月">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="quick-search-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" class="quick-search-input" id="globalSearchInput" placeholder="搜索账单 / 标签 (按 /)" />
+          </div>
+
+          <button class="btn btn-soft btn-sm ocr-top-btn" id="btnTopSmartOcr" title="选择1张或多张微信/支付宝截图离线自动识别记账">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>
+            <span>识图</span>
+          </button>
+          <input type="file" id="globalSmartOcrInput" accept="image/*" multiple style="display:none" />
+
+          <button class="icon-btn" id="btnThemeToggle" title="切换深浅主题"></button>
+          <button class="btn btn-glass" id="btnPortableSave" title="将数据实时写入本文件夹 data 目录，方便直接压缩整个文件夹发到其他电脑">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span id="portableSaveLabel">存入文件夹</span>
+          </button>
+
+          <button class="btn btn-primary" id="btnNewTx">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>记一笔</span>
+            <span class="kbd-hint">N</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Contextual 2-Tab Sub-Navigation (Only shown on paired mobile tabs, never cut off) -->
+      <div class="mobile-pair-bar" id="mobilePairBar" style="display:none"></div>
+
+      <main class="view-container" id="viewContainer"></main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="mobile-tabbar" id="mobileTabbar">
+    <button type="button" class="mob-tab active" data-mob-view="dashboard">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+      <span>总览</span>
+    </button>
+    <button type="button" class="mob-tab" data-mob-view="transactions">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.3"/><circle cx="4" cy="12" r="1.3"/><circle cx="4" cy="18" r="1.3"/></svg>
+      <span>账单</span>
+    </button>
+    <div class="mob-fab-wrap">
+      <button type="button" class="mob-fab-btn" id="btnMobileFabAdd" aria-label="记一笔">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+    <button type="button" class="mob-tab" data-mob-view="analytics">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      <span>统计</span>
+    </button>
+    <button type="button" class="mob-tab" data-mob-view="accounts">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2"/><circle cx="17" cy="13.5" r="1.5"/></svg>
+      <span>资产/同步</span>
+    </button>
+  </nav>
+
+  <!-- =====================================================================
+       Modal 1: Quick Entry / Edit Transaction (Smart Calculator + Multi-Photo)
+       ===================================================================== -->
+  <div class="modal-backdrop" id="txModal" data-tx-type="expense">
+    <div class="modal-panel">
+      <div class="modal-header tx-modal-sticky-head">
+        <div class="modal-title" id="txModalTitle">记一笔账单</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button type="submit" form="txForm" class="btn btn-primary btn-sm mobile-only-save">保存</button>
+          <button type="button" class="icon-btn" data-close-modal="txModal" style="width:32px;height:32px">✕</button>
+        </div>
+      </div>
+
+      <form id="txForm">
+        <div class="ocr-autofill-banner" id="txOcrBanner" style="display:none"></div>
+        <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+          <div class="segmented type-tabs">
+            <button type="button" class="active" data-type="expense">支出</button>
+            <button type="button" data-type="income">收入</button>
+            <button type="button" data-type="transfer">账户互转</button>
+          </div>
+          <button type="button" class="btn btn-soft btn-sm" id="btnModalSmartOcr" title="选微信/支付宝截图自动提取金额、商户、账户与时间">
+            ✨ 选截图自动填单
+          </button>
+          <input type="file" id="txModalOcrInput" accept="image/*" style="display:none" />
+        </div>
+
+        <!-- Calculator Amount Input -->
+        <div class="amount-calc-box">
+          <div class="amount-input-row">
+            <span class="currency-prefix">¥</span>
+            <input type="text" class="amount-expr-input num" id="txExprInput" placeholder="0.00 (可输 35.5+12)" autocomplete="off" required />
+            <div class="desktop-calc-ops" style="display:flex;gap:4px">
+              <button type="button" class="btn btn-glass btn-sm" data-calc-op="+">+</button>
+              <button type="button" class="btn btn-glass btn-sm" data-calc-op="-">−</button>
+              <button type="button" class="btn btn-glass btn-sm" data-calc-op="*">×</button>
+              <button type="button" class="btn btn-glass btn-sm" data-calc-op="/">÷</button>
+            </div>
+          </div>
+          <div class="calc-preview-hint num" id="txCalcHint">支持直接输入算式，如 35.5 + 16 - 4</div>
+        </div>
+
+        <!-- Mobile One-Handed Touch Numeric Calculator Pad -->
+        <div class="touch-calc-pad" id="touchCalcPad">
+          <button type="button" class="calc-key num" data-key="7">7</button>
+          <button type="button" class="calc-key num" data-key="8">8</button>
+          <button type="button" class="calc-key num" data-key="9">9</button>
+          <button type="button" class="calc-key op-key" data-key="/">÷</button>
+          <button type="button" class="calc-key num" data-key="4">4</button>
+          <button type="button" class="calc-key num" data-key="5">5</button>
+          <button type="button" class="calc-key num" data-key="6">6</button>
+          <button type="button" class="calc-key op-key" data-key="*">×</button>
+          <button type="button" class="calc-key num" data-key="1">1</button>
+          <button type="button" class="calc-key num" data-key="2">2</button>
+          <button type="button" class="calc-key num" data-key="3">3</button>
+          <button type="button" class="calc-key op-key" data-key="-">−</button>
+          <button type="button" class="calc-key num" data-key=".">.</button>
+          <button type="button" class="calc-key num" data-key="0">0</button>
+          <button type="button" class="calc-key" data-key="BACK">⌫</button>
+          <button type="button" class="calc-key op-key" data-key="+">+</button>
+        </div>
+
+        <!-- Category Matrix (Hidden on Transfer) -->
+        <div id="txCategorySection">
+          <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:6px">选择分类</div>
+          <div class="category-picker-grid" id="txCategoryGrid"></div>
+        </div>
+
+        <!-- Account & Date Row -->
+        <div class="form-grid-2">
+          <div class="form-field" style="margin-bottom:0">
+            <label id="txFromAccountLabel" for="txAccountSelect">支付账户</label>
+            <select class="form-select" id="txAccountSelect"></select>
+          </div>
+
+          <div class="form-field" id="txToAccountField" style="margin-bottom:0;display:none">
+            <label for="txToAccountSelect">转入目标账户</label>
+            <select class="form-select" id="txToAccountSelect"></select>
+          </div>
+
+          <div class="form-field" style="margin-bottom:0">
+            <label for="txDateInput">日期与时间</label>
+            <div style="display:flex;gap:6px">
+              <input type="date" class="form-input" id="txDateInput" style="flex:1.3" required />
+              <input type="time" class="form-input" id="txTimeInput" style="flex:0.9" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field" style="margin-bottom:0">
+            <label for="txTitleInput">账单摘要 / 商户名称</label>
+            <input type="text" class="form-input" id="txTitleInput" placeholder="如：山姆超市采购 / 星巴克拿铁" />
+          </div>
+          <div class="form-field" style="margin-bottom:0">
+            <label for="txTagsInput">标签 (空格分隔，可点快捷标签)</label>
+            <input type="text" class="form-input" id="txTagsInput" placeholder="如：通勤 聚餐 待报销" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <span style="font-size:11.5px;color:var(--text-muted);line-height:24px">常用标签：</span>
+          <button type="button" class="btn btn-glass btn-sm" data-quick-tag="日常">日常</button>
+          <button type="button" class="btn btn-glass btn-sm" data-quick-tag="通勤">通勤</button>
+          <button type="button" class="btn btn-glass btn-sm" data-quick-tag="家庭">家庭</button>
+          <button type="button" class="btn btn-glass btn-sm" data-quick-tag="聚餐">聚餐</button>
+          <button type="button" class="btn btn-glass btn-sm" data-quick-tag="待报销">待报销</button>
+          <button type="button" class="btn btn-glass btn-sm" data-quick-tag="固定支出">固定支出</button>
+        </div>
+
+        <div class="form-field">
+          <label for="txNoteInput">备注说明 (选填)</label>
+          <input type="text" class="form-input" id="txNoteInput" placeholder="记录商品明细、同行人或发票号..." />
+        </div>
+
+        <!-- Multi-Image Receipt Uploader -->
+        <div class="form-field">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <label>上传票据 / 消费照片 (多张 · 拍照 · 相册)</label>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-weight:500;font-size:12px;cursor:pointer">
+              <input type="checkbox" id="txKeepHDCheck" /> 超清原图 (2400px)
+            </label>
+          </div>
+          <div class="upload-zone" id="txUploadDropZone">
+            <div style="font-size:12.5px;font-weight:700;color:var(--brand-500)">+ 点击选相册图片 / 拖拽 / Ctrl+V 粘贴截图</div>
+            <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">自动高清压缩节省空间，随备份包一起同步</div>
+            <div style="margin-top:8px;display:flex;justify-content:center;gap:8px">
+              <button type="button" class="btn btn-soft btn-sm mobile-camera-btn" id="btnMobileCameraCapture">📷 直接调用相机拍小票</button>
+            </div>
+            <input type="file" id="txPhotoInput" accept="image/*" multiple style="display:none" />
+            <input type="file" id="txCameraInput" accept="image/*" capture="environment" style="display:none" />
+          </div>
+          <div class="upload-preview-list" id="txUploadPreviewList"></div>
+        </div>
+
+        <div class="modal-sticky-footer">
+          <button type="button" class="btn btn-glass" data-close-modal="txModal">取消</button>
+          <button type="submit" class="btn btn-primary" style="min-width:130px;flex:1;max-width:220px">保存账单</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Modal 2: Smart Incremental Merge & Conflict Resolution
+       ===================================================================== -->
+  <div class="modal-backdrop" id="mergeModal">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <div class="modal-title">导入备份包 · 数据合并确认</div>
+        <button type="button" class="icon-btn" data-close-modal="mergeModal" style="width:32px;height:32px">✕</button>
+      </div>
+      <div id="mergeModalBody"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Modal 3: Monthly & Category Budget Configuration
+       ===================================================================== -->
+  <div class="modal-backdrop" id="budgetModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div class="modal-title">月度预算与分类预警配置</div>
+        <button type="button" class="icon-btn" data-close-modal="budgetModal" style="width:32px;height:32px">✕</button>
+      </div>
+      <form id="budgetForm">
+        <div class="form-field">
+          <label for="budgetTotalInput">每月总支出预算上限 (元)</label>
+          <input type="number" step="50" min="0" class="form-input num" id="budgetTotalInput" placeholder="例如 6500" style="font-size:18px;font-weight:800" />
+        </div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:8px">各分类独立月度限额 (选填，留空则不单独预警)</div>
+        <div id="budgetCatList" class="budget-cat-grid"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">
+          <button type="button" class="btn btn-glass" data-close-modal="budgetModal">取消</button>
+          <button type="submit" class="btn btn-primary">保存预算设定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Modal 4: Account Create / Edit
+       ===================================================================== -->
+  <div class="modal-backdrop" id="accountModal">
+    <div class="modal-panel" style="max-width:480px">
+      <div class="modal-header">
+        <div class="modal-title" id="accModalHeading">新增资金账户</div>
+        <button type="button" class="icon-btn" data-close-modal="accountModal" style="width:32px;height:32px">✕</button>
+      </div>
+      <form id="accountForm">
+        <div class="form-field">
+          <label for="accNameInput">账户名称</label>
+          <input type="text" class="form-input" id="accNameInput" placeholder="如：招商银行工资卡 / 微信零钱" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field" style="margin-bottom:0">
+            <label for="accTypeSelect">账户类型</label>
+            <select class="form-select" id="accTypeSelect">
+              <option value="debit">银行储蓄卡</option>
+              <option value="ewallet">电子钱包 (微信/支付宝)</option>
+              <option value="credit">信用卡 / 负债账户</option>
+              <option value="investment">投资理财账户</option>
+              <option value="cash">随身现金</option>
+            </select>
+          </div>
+          <div class="form-field" style="margin-bottom:0">
+            <label for="accColorInput">卡片主题色</label>
+            <input type="color" class="form-input" id="accColorInput" value="#6366f1" style="height:41px;padding:4px" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-field" style="margin-bottom:0">
+            <label for="accInitBalInput">期初余额 (欠款填负数)</label>
+            <input type="number" step="0.01" class="form-input num" id="accInitBalInput" value="0" />
+          </div>
+          <div class="form-field" style="margin-bottom:0">
+            <label for="accCreditLimitInput">信用额度 (仅信用卡选填)</label>
+            <input type="number" step="100" min="0" class="form-input num" id="accCreditLimitInput" value="0" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="accNoteInput">账户备注</label>
+          <input type="text" class="form-input" id="accNoteInput" placeholder="如：每月 20 日出账单" />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:16px">
+          <input type="checkbox" id="accNetWorthCheck" checked /> 计入个人总净资产统计
+        </label>
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <button type="button" class="btn btn-danger-soft" id="btnDeleteAccount">删除账户</button>
+          <div style="display:flex;gap:10px;margin-left:auto">
+            <button type="button" class="btn btn-glass" data-close-modal="accountModal">取消</button>
+            <button type="submit" class="btn btn-primary">保存账户</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Modal 5: Custom Category Creator
+       ===================================================================== -->
+  <div class="modal-backdrop" id="categoryModal">
+    <div class="modal-panel" style="max-width:430px">
+      <div class="modal-header">
+        <div class="modal-title">新增自定义收支分类</div>
+        <button type="button" class="icon-btn" data-close-modal="categoryModal" style="width:32px;height:32px">✕</button>
+      </div>
+      <form id="categoryForm">
+        <div class="form-grid-2">
+          <div class="form-field" style="margin-bottom:0">
+            <label for="catTypeSelect">所属类型</label>
+            <select class="form-select" id="catTypeSelect">
+              <option value="expense">支出分类</option>
+              <option value="income">收入分类</option>
+            </select>
+          </div>
+          <div class="form-field" style="margin-bottom:0">
+            <label for="catColorInput">图标颜色</label>
+            <input type="color" class="form-input" id="catColorInput" value="#8b5cf6" style="height:41px;padding:4px" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="catNameInput">分类名称</label>
+          <input type="text" class="form-input" id="catNameInput" placeholder="如：露营装备 / 宠物医疗 / 年终分红" required />
+        </div>
+        <div class="form-field">
+          <label for="catIconSelect">分类图标</label>
+          <select class="form-select" id="catIconSelect">
+            <option value="sparkles">✨ 星光精选</option>
+            <option value="utensils">🍴 餐饮美食</option>
+            <option value="coffee">☕ 咖啡茶饮</option>
+            <option value="shopping">🛍️ 购物消费</option>
+            <option value="car">🚗 交通出行</option>
+            <option value="home">🏠 居家生活</option>
+            <option value="cpu">💻 数码科技</option>
+            <option value="film">🎬 影音娱乐</option>
+            <option value="heart">❤️ 医疗健康</option>
+            <option value="book">📚 学习教育</option>
+            <option value="gift">🎁 人情礼金</option>
+            <option value="plane">✈️ 差旅度假</option>
+            <option value="paw">🐾 萌宠花销</option>
+            <option value="briefcase">💼 事业收入</option>
+            <option value="trending">📈 投资收益</option>
+            <option value="tag">🏷️ 通用标签</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+          <button type="button" class="btn btn-glass" data-close-modal="categoryModal">取消</button>
+          <button type="submit" class="btn btn-primary">创建分类</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Modal 6: Multi-Screenshot Batch Offline OCR Recognition & Review
+       ===================================================================== -->
+  <div class="modal-backdrop" id="batchOcrModal">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header tx-modal-sticky-head">
+        <div>
+          <div class="modal-title">✨ 批量识图记账确认</div>
+          <div style="font-size:12px;color:var(--text-muted)" id="batchOcrSubtitle">自动识别微信 / 支付宝付款截图，核对后一键保存</div>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="batchOcrModal" style="width:32px;height:32px">✕</button>
+      </div>
+
+      <div id="batchOcrProgressWrap" style="display:none;margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-bottom:6px">
+          <span id="batchOcrProgressText">正在本地离线识别...</span>
+          <span class="num" id="batchOcrProgressPct">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="batchOcrProgressBar" style="width:0%;background:var(--brand-gradient)"></div></div>
+      </div>
+
+      <div id="batchOcrList" class="batch-ocr-list"></div>
+
+      <div class="modal-sticky-footer" style="align-items:center;justify-content:space-between">
+        <div style="font-size:12.5px;font-weight:700" id="batchOcrSummaryText">已选 0 笔</div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-glass" data-close-modal="batchOcrModal">取消</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmBatchOcr">✓ 一键入账</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       Fullscreen High-Res Receipt Lightbox Viewer
+       ===================================================================== -->
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-toolbar">
+      <div id="lightboxCaption" class="lightbox-caption">票据高清预览</div>
+      <div class="lightbox-controls">
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff" id="btnLightboxZoomOut">缩小 −</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff" id="btnLightboxZoomIn">放大 +</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff" id="btnLightboxRotate">旋转 90°</button>
+        <button class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff" id="btnLightboxDownload">下载</button>
+        <button class="btn btn-primary btn-sm" id="btnLightboxEditTx">关联账单</button>
+        <button class="btn btn-sm" style="background:rgba(244,63,94,0.85);color:#fff" id="btnLightboxClose">关闭</button>
+      </div>
+    </div>
+    <div class="lightbox-stage" id="lightboxStage">
+      <img id="lightboxImg" src="" alt="高清票据" draggable="false" />
+      <div class="lightbox-gesture-hint" id="lightboxGestureHint">单击关闭 · 双击放大/还原 · 双指缩放拖拽</div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Classic Deferred Scripts (100% file:// Zero-CORS & Offline Ready) -->
+  <script defer src="./data/portable-data.js?v=1.3"></script>
+  <script defer src="./js/utils.js?v=1.3"></script>
+  <script defer src="./js/db.js?v=1.3"></script>
+  <script defer src="./js/seed.js?v=1.3"></script>
+  <script defer src="./js/sync.js?v=1.3"></script>
+  <script defer src="./js/charts.js?v=1.3"></script>
+  <script defer src="./js/ocr-parser.js?v=1.3"></script>
+  <script defer src="./js/mobile.js?v=1.3"></script>
+  <script defer src="./js/app.js?v=1.3"></script>
+</body>
+</html>
